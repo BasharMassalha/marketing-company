@@ -68,7 +68,7 @@ export type FlagRecord = {
   issue: number | null;
   brand: string;
   week: number | null;
-  severity: string;
+  severity: "high" | "medium" | "info" | string;
   type: string;
   message: string;
   adminOnly: boolean;

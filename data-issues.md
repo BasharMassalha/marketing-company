@@ -176,7 +176,7 @@ Treat the **negative balances as financially true**. Do not “fix” them to ze
 ### Fix
 Cleaning scripts will:
 1. Leave Peak balances as-is after validating the chain.
-2. Emit a **warning flag**: brand-facing report exposes negative balance despite internal “do not mention” note.
+2. Emit a **high** flag for negative balance (act today), plus policy conflict when notes say not to mention credit.
 3. Optionally surface “unfunded spend / credit” as an explicit field rather than only a negative balance.
 
 ### Impact
@@ -199,7 +199,10 @@ CPA (new) ≈ spend ÷ new customers on each row; figures are internally consist
 Not a spreadsheet corruption issue — treat as a **performance / ops alert**, not a value overwrite. Targets on `Brands` remain the benchmark.
 
 ### Fix
-Cleaning scripts will not change Peak CPA numbers. They should **flag** weeks where CPA (new) > brand target (and optionally consecutive weeks over target, or spend up while CPA up).
+Cleaning scripts will not change CPA numbers. Priority for recent weeks (last 3):
+- **high** if CPA &gt; target by more than 20%
+- **medium** if CPA is over target but ≤20%
+- **info** if recent blended CPA is well under target (≥10% under)
 
 ### Impact
 - **Account team / management:** Peak efficiency and credit risk together.

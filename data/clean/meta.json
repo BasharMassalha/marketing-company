@@ -2,7 +2,7 @@
   "sourceFile": "weekly-and-daily-reports.xlsx",
   "asOf": "2026-12-03",
   "dataThrough": "2026-12-02",
-  "generatedAt": "2026-12-05T12:57:06.294Z",
+  "generatedAt": "2026-12-05T13:45:49.099Z",
   "feeModel": "management fee = rate × ad spend; both draw down prepaid balance",
   "fixesApplied": [
     {
@@ -68,5 +68,5 @@
   "brandCount": 3,
   "weekRowCount": 39,
   "dailyRowCount": 190,
-  "flagCount": 21
+  "flagCount": 10
 }

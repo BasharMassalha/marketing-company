@@ -1,257 +1,47 @@
 [
   {
-    "id": "peak-w48-negative-balance",
-    "issue": 6,
-    "brand": "peak",
-    "week": 48,
-    "severity": "high",
-    "type": "negative_balance",
-    "message": "Peak brand balance is -861.42 (unfunded / on credit).",
-    "adminOnly": true
+    "id": "nordwell-cpa-well-under",
+    "issue": 7,
+    "brand": "nordwell",
+    "week": null,
+    "severity": "info",
+    "type": "cpa_well_under_target",
+    "message": "Nordwell recent blended CPA $32.32 is 28.18% under target $45. Strong efficiency — worth a look (scale?).",
+    "adminOnly": true,
+    "meta": {
+      "blendedCpaNew": 32.32,
+      "targetCpaNewCustomer": 45,
+      "underByPct": 28.18
+    }
   },
   {
-    "id": "peak-w49-negative-balance",
-    "issue": 6,
-    "brand": "peak",
+    "id": "lumera-runway-under-one-week",
+    "issue": null,
+    "brand": "lumera",
     "week": 49,
     "severity": "high",
-    "type": "negative_balance",
-    "message": "Peak brand balance is -4477 (unfunded / on credit).",
-    "adminOnly": true
-  },
-  {
-    "id": "peak-credit-policy-conflict",
-    "issue": 6,
-    "brand": "peak",
-    "week": null,
-    "severity": "high",
-    "type": "policy_conflict",
-    "message": "Internal notes say not to tell the brand they are spending on credit, but brand-facing balance is negative.",
-    "adminOnly": true
-  },
-  {
-    "id": "nordwell-w37-cpa-over-target",
-    "issue": 7,
-    "brand": "nordwell",
-    "week": 37,
-    "severity": "medium",
-    "type": "cpa_over_target",
-    "message": "CPA new customers $71.49 exceeds target $45.",
+    "type": "low_runway",
+    "message": "Lumera Skin balance $2370.49 covers ~4 day(s) at recent burn (~$4143.28/week including fee). Top-up needed.",
     "adminOnly": true,
     "meta": {
-      "cpaNewCustomers": 71.49,
-      "targetCpaNewCustomer": 45,
-      "spend": 1501.23
+      "balance": 2370.49,
+      "avgWeeklyBurn": 4143.28,
+      "daysLeft": 4
     }
   },
   {
-    "id": "nordwell-w38-cpa-over-target",
-    "issue": 7,
-    "brand": "nordwell",
-    "week": 38,
-    "severity": "medium",
-    "type": "cpa_over_target",
-    "message": "CPA new customers $45.88 exceeds target $45.",
-    "adminOnly": true,
-    "meta": {
-      "cpaNewCustomers": 45.88,
-      "targetCpaNewCustomer": 45,
-      "spend": 2981.9
-    }
-  },
-  {
-    "id": "lumera-w37-cpa-over-target",
-    "issue": 7,
-    "brand": "lumera",
-    "week": 37,
-    "severity": "medium",
-    "type": "cpa_over_target",
-    "message": "CPA new customers $66.87 exceeds target $55.",
-    "adminOnly": true,
-    "meta": {
-      "cpaNewCustomers": 66.87,
-      "targetCpaNewCustomer": 55,
-      "spend": 3076.01
-    }
-  },
-  {
-    "id": "lumera-w48-cpa-over-target",
+    "id": "lumera-w48-cpa-over",
     "issue": 7,
     "brand": "lumera",
     "week": 48,
     "severity": "medium",
     "type": "cpa_over_target",
-    "message": "CPA new customers $56.05 exceeds target $55.",
+    "message": "W48: CPA new $56.05 is slightly over target $55 (+1.91%). Check soon.",
     "adminOnly": true,
     "meta": {
       "cpaNewCustomers": 56.05,
       "targetCpaNewCustomer": 55,
-      "spend": 4539.89
-    }
-  },
-  {
-    "id": "peak-w39-cpa-over-target",
-    "issue": 7,
-    "brand": "peak",
-    "week": 39,
-    "severity": "high",
-    "type": "cpa_over_target",
-    "message": "CPA new customers $40.68 exceeds target $40.",
-    "adminOnly": true,
-    "meta": {
-      "cpaNewCustomers": 40.68,
-      "targetCpaNewCustomer": 40,
-      "spend": 3416.86
-    }
-  },
-  {
-    "id": "peak-w40-cpa-over-target",
-    "issue": 7,
-    "brand": "peak",
-    "week": 40,
-    "severity": "high",
-    "type": "cpa_over_target",
-    "message": "CPA new customers $45.17 exceeds target $40.",
-    "adminOnly": true,
-    "meta": {
-      "cpaNewCustomers": 45.17,
-      "targetCpaNewCustomer": 40,
-      "spend": 3929.66
-    }
-  },
-  {
-    "id": "peak-w41-cpa-over-target",
-    "issue": 7,
-    "brand": "peak",
-    "week": 41,
-    "severity": "high",
-    "type": "cpa_over_target",
-    "message": "CPA new customers $50.98 exceeds target $40.",
-    "adminOnly": true,
-    "meta": {
-      "cpaNewCustomers": 50.98,
-      "targetCpaNewCustomer": 40,
-      "spend": 4129.07
-    }
-  },
-  {
-    "id": "peak-w42-cpa-over-target",
-    "issue": 7,
-    "brand": "peak",
-    "week": 42,
-    "severity": "high",
-    "type": "cpa_over_target",
-    "message": "CPA new customers $48.28 exceeds target $40.",
-    "adminOnly": true,
-    "meta": {
-      "cpaNewCustomers": 48.28,
-      "targetCpaNewCustomer": 40,
-      "spend": 4634.91
-    }
-  },
-  {
-    "id": "peak-w43-cpa-over-target",
-    "issue": 7,
-    "brand": "peak",
-    "week": 43,
-    "severity": "high",
-    "type": "cpa_over_target",
-    "message": "CPA new customers $56.38 exceeds target $40.",
-    "adminOnly": true,
-    "meta": {
-      "cpaNewCustomers": 56.38,
-      "targetCpaNewCustomer": 40,
-      "spend": 4623.42
-    }
-  },
-  {
-    "id": "peak-w44-cpa-over-target",
-    "issue": 7,
-    "brand": "peak",
-    "week": 44,
-    "severity": "high",
-    "type": "cpa_over_target",
-    "message": "CPA new customers $55.71 exceeds target $40.",
-    "adminOnly": true,
-    "meta": {
-      "cpaNewCustomers": 55.71,
-      "targetCpaNewCustomer": 40,
-      "spend": 5236.42
-    }
-  },
-  {
-    "id": "peak-w45-cpa-over-target",
-    "issue": 7,
-    "brand": "peak",
-    "week": 45,
-    "severity": "high",
-    "type": "cpa_over_target",
-    "message": "CPA new customers $55.11 exceeds target $40.",
-    "adminOnly": true,
-    "meta": {
-      "cpaNewCustomers": 55.11,
-      "targetCpaNewCustomer": 40,
-      "spend": 5620.76
-    }
-  },
-  {
-    "id": "peak-w46-cpa-over-target",
-    "issue": 7,
-    "brand": "peak",
-    "week": 46,
-    "severity": "high",
-    "type": "cpa_over_target",
-    "message": "CPA new customers $56.06 exceeds target $40.",
-    "adminOnly": true,
-    "meta": {
-      "cpaNewCustomers": 56.06,
-      "targetCpaNewCustomer": 40,
-      "spend": 5998.64
-    }
-  },
-  {
-    "id": "peak-w47-cpa-over-target",
-    "issue": 7,
-    "brand": "peak",
-    "week": 47,
-    "severity": "high",
-    "type": "cpa_over_target",
-    "message": "CPA new customers $60.33 exceeds target $40.",
-    "adminOnly": true,
-    "meta": {
-      "cpaNewCustomers": 60.33,
-      "targetCpaNewCustomer": 40,
-      "spend": 6756.5
-    }
-  },
-  {
-    "id": "peak-w48-cpa-over-target",
-    "issue": 7,
-    "brand": "peak",
-    "week": 48,
-    "severity": "high",
-    "type": "cpa_over_target",
-    "message": "CPA new customers $64.17 exceeds target $40.",
-    "adminOnly": true,
-    "meta": {
-      "cpaNewCustomers": 64.17,
-      "targetCpaNewCustomer": 40,
-      "spend": 6802.08
-    }
-  },
-  {
-    "id": "peak-w49-cpa-over-target",
-    "issue": 7,
-    "brand": "peak",
-    "week": 49,
-    "severity": "high",
-    "type": "cpa_over_target",
-    "message": "CPA new customers $69.87 exceeds target $40.",
-    "adminOnly": true,
-    "meta": {
-      "cpaNewCustomers": 69.87,
-      "targetCpaNewCustomer": 40,
-      "spend": 3143.98
+      "overByPct": 1.91
     }
   },
   {
@@ -261,27 +51,82 @@
     "week": 45,
     "severity": "medium",
     "type": "tracking_break",
-    "message": "Meta purchases 137 but 0 store orders / revenue (possible checkout or pixel break). Exclude from CPA rollups.",
+    "message": "W45: Meta purchases 137 but 0 store orders/revenue. Tracking problem — check soon.",
     "adminOnly": true
+  },
+  {
+    "id": "peak-negative-balance",
+    "issue": 6,
+    "brand": "peak",
+    "week": 49,
+    "severity": "high",
+    "type": "negative_balance",
+    "message": "Peak & Pine Coffee balance is $-4477 (unfunded / on credit). Act today.",
+    "adminOnly": true
+  },
+  {
+    "id": "peak-credit-policy-conflict",
+    "issue": 6,
+    "brand": "peak",
+    "week": null,
+    "severity": "high",
+    "type": "policy_conflict",
+    "message": "Peak & Pine Coffee: internal notes say not to mention credit spending, but the brand-facing balance is negative.",
+    "adminOnly": true
+  },
+  {
+    "id": "peak-w49-cpa-far-over",
+    "issue": 7,
+    "brand": "peak",
+    "week": 49,
+    "severity": "high",
+    "type": "cpa_far_over_target",
+    "message": "W49: CPA new $69.87 is 74.68% over target $40. Act on efficiency today.",
+    "adminOnly": true,
+    "meta": {
+      "cpaNewCustomers": 69.87,
+      "targetCpaNewCustomer": 40,
+      "overByPct": 74.68
+    }
+  },
+  {
+    "id": "peak-w48-cpa-far-over",
+    "issue": 7,
+    "brand": "peak",
+    "week": 48,
+    "severity": "high",
+    "type": "cpa_far_over_target",
+    "message": "W48: CPA new $64.17 is 60.43% over target $40. Act on efficiency today.",
+    "adminOnly": true,
+    "meta": {
+      "cpaNewCustomers": 64.17,
+      "targetCpaNewCustomer": 40,
+      "overByPct": 60.43
+    }
+  },
+  {
+    "id": "peak-w47-cpa-far-over",
+    "issue": 7,
+    "brand": "peak",
+    "week": 47,
+    "severity": "high",
+    "type": "cpa_far_over_target",
+    "message": "W47: CPA new $60.33 is 50.83% over target $40. Act on efficiency today.",
+    "adminOnly": true,
+    "meta": {
+      "cpaNewCustomers": 60.33,
+      "targetCpaNewCustomer": 40,
+      "overByPct": 50.83
+    }
   },
   {
     "id": "peak-missing-daily",
     "issue": 9,
     "brand": "peak",
     "week": null,
-    "severity": "medium",
+    "severity": "info",
     "type": "missing_daily",
-    "message": "No daily campaign tab for Peak; weekly rows cannot be cross-checked.",
-    "adminOnly": true
-  },
-  {
-    "id": "lumera-low-balance",
-    "issue": null,
-    "brand": "lumera",
-    "week": 49,
-    "severity": "medium",
-    "type": "low_balance",
-    "message": "Latest balance $2370.49 is low relative to recent spend.",
+    "message": "Peak has no daily campaign tab; weekly rows cannot be cross-checked.",
     "adminOnly": true
   }
 ]

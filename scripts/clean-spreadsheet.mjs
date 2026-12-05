@@ -507,103 +507,193 @@ function validateBalanceChain(weeks) {
   return issues;
 }
 
+/**
+ * Priority rules:
+ * - high: act today — negative balance, <1 week runway, CPA >20% over target (recent weeks)
+ * - medium: check soon — CPA slightly over target, tracking break
+ * - info: worth noticing — brand well under CPA target
+ */
+const RECENT_WEEK_COUNT = 3;
+const CPA_FAR_OVER_RATIO = 1.2; // >20% over target
+const CPA_WELL_UNDER_RATIO = 0.9; // ≥10% under target
+
+function weeksNewestFirst(weeks) {
+  return [...weeks].sort((a, b) => b.week - a.week);
+}
+
+function recentWeeks(weeks, count = RECENT_WEEK_COUNT) {
+  return weeksNewestFirst(weeks).slice(0, count);
+}
+
+function weekBurn(w) {
+  return (w.spend || 0) + (w.managementFee ?? 0);
+}
+
 function buildFlags({ brands, weeksByBrand, dailyByBrand, balanceIssues }) {
   const flags = [];
   const brandBySlug = Object.fromEntries(brands.map((b) => [b.slug, b]));
 
-  // Issue 6 — Peak negative balance + policy note conflict
-  const peak = brandBySlug.peak;
-  const peakWeeks = weeksByBrand.peak || [];
-  for (const w of peakWeeks) {
-    if (w.brandBalance != null && w.brandBalance < 0) {
+  for (const brand of brands) {
+    const weeks = weeksByBrand[brand.slug] || [];
+    if (!weeks.length) continue;
+    const newest = weeksNewestFirst(weeks);
+    const latest = newest[0];
+    const recent = recentWeeks(weeks);
+    const feeRate = brand.managementFeeRate ?? FEE_RATE_DEFAULT;
+
+    // High — negative balance (on credit)
+    if (latest.brandBalance != null && latest.brandBalance < 0) {
       flags.push({
-        id: `peak-w${w.week}-negative-balance`,
+        id: `${brand.slug}-negative-balance`,
         issue: 6,
-        brand: "peak",
-        week: w.week,
+        brand: brand.slug,
+        week: latest.week,
         severity: "high",
         type: "negative_balance",
-        message: `Peak brand balance is ${w.brandBalance} (unfunded / on credit).`,
+        message: `${brand.name} balance is $${latest.brandBalance} (unfunded / on credit). Act today.`,
         adminOnly: true,
       });
-    }
-  }
-  if (
-    peak?.internalNotes &&
-    /do not mention/i.test(peak.internalNotes) &&
-    peakWeeks.some((w) => w.brandBalance < 0)
-  ) {
-    flags.push({
-      id: "peak-credit-policy-conflict",
-      issue: 6,
-      brand: "peak",
-      week: null,
-      severity: "high",
-      type: "policy_conflict",
-      message:
-        "Internal notes say not to tell the brand they are spending on credit, but brand-facing balance is negative.",
-      adminOnly: true,
-    });
-  }
 
-  // Issue 7 — CPA over target (all brands; Peak is the severe case)
-  for (const brand of brands) {
-    const target = brand.targetCpaNewCustomer;
-    if (target == null) continue;
-    for (const w of weeksByBrand[brand.slug] || []) {
-      if (w.cpaNewCustomers != null && w.cpaNewCustomers > target) {
+      if (
+        brand.internalNotes &&
+        /do not mention/i.test(brand.internalNotes)
+      ) {
         flags.push({
-          id: `${brand.slug}-w${w.week}-cpa-over-target`,
-          issue: 7,
+          id: `${brand.slug}-credit-policy-conflict`,
+          issue: 6,
           brand: brand.slug,
-          week: w.week,
-          severity: brand.slug === "peak" ? "high" : "medium",
-          type: "cpa_over_target",
-          message: `CPA new customers $${w.cpaNewCustomers} exceeds target $${target}.`,
+          week: null,
+          severity: "high",
+          type: "policy_conflict",
+          message: `${brand.name}: internal notes say not to mention credit spending, but the brand-facing balance is negative.`,
+          adminOnly: true,
+        });
+      }
+    }
+
+    // High — money running out within ~1 week of current burn
+    if (latest.brandBalance != null && latest.brandBalance >= 0) {
+      const burnWeeks = recent.filter((w) => weekBurn(w) > 0);
+      const avgBurn =
+        burnWeeks.length > 0
+          ? burnWeeks.reduce((s, w) => s + weekBurn(w), 0) / burnWeeks.length
+          : weekBurn(latest) || latest.spend * (1 + feeRate);
+      if (avgBurn > 0 && latest.brandBalance < avgBurn) {
+        const daysLeft = round2((latest.brandBalance / avgBurn) * 7);
+        flags.push({
+          id: `${brand.slug}-runway-under-one-week`,
+          issue: null,
+          brand: brand.slug,
+          week: latest.week,
+          severity: "high",
+          type: "low_runway",
+          message: `${brand.name} balance $${latest.brandBalance} covers ~${daysLeft} day(s) at recent burn (~$${round2(avgBurn)}/week including fee). Top-up needed.`,
           adminOnly: true,
           meta: {
-            cpaNewCustomers: w.cpaNewCustomers,
-            targetCpaNewCustomer: target,
-            spend: w.spend,
+            balance: latest.brandBalance,
+            avgWeeklyBurn: round2(avgBurn),
+            daysLeft,
           },
         });
       }
     }
-  }
 
-  // Issue 8 — tracking break (also labeled on the week row)
-  for (const [slug, weeks] of Object.entries(weeksByBrand)) {
+    // CPA vs target — recent usable weeks only
+    const target = brand.targetCpaNewCustomer;
+    if (target != null) {
+      const recentUsable = recent.filter(
+        (w) => !w.excludeFromCpa && w.cpaNewCustomers != null,
+      );
+
+      for (const w of recentUsable) {
+        const cpa = w.cpaNewCustomers;
+        const overBy = round2(((cpa - target) / target) * 100);
+        if (cpa > target * CPA_FAR_OVER_RATIO) {
+          flags.push({
+            id: `${brand.slug}-w${w.week}-cpa-far-over`,
+            issue: 7,
+            brand: brand.slug,
+            week: w.week,
+            severity: "high",
+            type: "cpa_far_over_target",
+            message: `W${w.week}: CPA new $${cpa} is ${overBy}% over target $${target}. Act on efficiency today.`,
+            adminOnly: true,
+            meta: { cpaNewCustomers: cpa, targetCpaNewCustomer: target, overByPct: overBy },
+          });
+        } else if (cpa > target) {
+          flags.push({
+            id: `${brand.slug}-w${w.week}-cpa-over`,
+            issue: 7,
+            brand: brand.slug,
+            week: w.week,
+            severity: "medium",
+            type: "cpa_over_target",
+            message: `W${w.week}: CPA new $${cpa} is slightly over target $${target} (+${overBy}%). Check soon.`,
+            adminOnly: true,
+            meta: { cpaNewCustomers: cpa, targetCpaNewCustomer: target, overByPct: overBy },
+          });
+        }
+      }
+
+      // Info — recent blended CPA well under target
+      const spend = recentUsable.reduce((s, w) => s + (w.spend || 0), 0);
+      const neu = recentUsable.reduce((s, w) => s + (w.newCustomers || 0), 0);
+      if (neu > 0) {
+        const blended = round2(spend / neu);
+        if (blended <= target * CPA_WELL_UNDER_RATIO) {
+          const underBy = round2(((target - blended) / target) * 100);
+          flags.push({
+            id: `${brand.slug}-cpa-well-under`,
+            issue: 7,
+            brand: brand.slug,
+            week: null,
+            severity: "info",
+            type: "cpa_well_under_target",
+            message: `${brand.name} recent blended CPA $${blended} is ${underBy}% under target $${target}. Strong efficiency — worth a look (scale?).`,
+            adminOnly: true,
+            meta: {
+              blendedCpaNew: blended,
+              targetCpaNewCustomer: target,
+              underByPct: underBy,
+            },
+          });
+        }
+      }
+    }
+
+    // Medium — tracking break
     for (const w of weeks) {
       if (w.dataQuality === "tracking_break" || w.excludeFromCpa) {
         flags.push({
-          id: `${slug}-w${w.week}-tracking-break`,
+          id: `${brand.slug}-w${w.week}-tracking-break`,
           issue: 8,
-          brand: slug,
+          brand: brand.slug,
           week: w.week,
           severity: "medium",
           type: "tracking_break",
-          message: `Meta purchases ${w.metaPurchases} but 0 store orders / revenue (possible checkout or pixel break). Exclude from CPA rollups.`,
+          message: `W${w.week}: Meta purchases ${w.metaPurchases} but 0 store orders/revenue. Tracking problem — check soon.`,
           adminOnly: true,
         });
       }
     }
   }
 
-  // Issue 9 — Peak missing daily
+  // Coverage gap — still useful, not urgent
   if (!dailyByBrand.peak?.length) {
     flags.push({
       id: "peak-missing-daily",
       issue: 9,
       brand: "peak",
       week: null,
-      severity: "medium",
+      severity: "info",
       type: "missing_daily",
-      message: "No daily campaign tab for Peak; weekly rows cannot be cross-checked.",
+      message:
+        "Peak has no daily campaign tab; weekly rows cannot be cross-checked.",
       adminOnly: true,
     });
   }
 
-  // Balance chain failures after cleaning
+  // Balance chain failures after cleaning — act today (data integrity)
   for (const [slug, issues] of Object.entries(balanceIssues)) {
     for (const issue of issues) {
       flags.push({
@@ -616,29 +706,6 @@ function buildFlags({ brands, weeksByBrand, dailyByBrand, balanceIssues }) {
         message: `Balance chain mismatch: expected ${issue.expected}, got ${issue.actual} (delta ${issue.delta}).`,
         adminOnly: true,
         meta: issue,
-      });
-    }
-  }
-
-  // Low balance warning (positive but thin runway) — optional attention
-  for (const [slug, weeks] of Object.entries(weeksByBrand)) {
-    const latest = [...weeks].sort((a, b) => b.week - a.week)[0];
-    if (!latest) continue;
-    if (
-      latest.brandBalance != null &&
-      latest.brandBalance >= 0 &&
-      latest.brandBalance < 5000 &&
-      latest.spend > 0
-    ) {
-      flags.push({
-        id: `${slug}-low-balance`,
-        issue: null,
-        brand: slug,
-        week: latest.week,
-        severity: "medium",
-        type: "low_balance",
-        message: `Latest balance $${latest.brandBalance} is low relative to recent spend.`,
-        adminOnly: true,
       });
     }
   }

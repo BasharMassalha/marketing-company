@@ -3,8 +3,10 @@ import { notFound } from "next/navigation";
 
 import { AppHeader } from "@/components/AppHeader";
 import { Sparkline } from "@/components/Sparkline";
-import { StatusPill } from "@/components/StatusPill";
-import { flagTypeLabel, money, moneyExact, number, pct } from "@/lib/format";
+import { StatusPill, severityTone } from "@/components/StatusPill";
+import { flagHeadline } from "@/lib/flagCopy";
+import { severityRank } from "@/lib/flags";
+import { money, moneyExact, number, pct } from "@/lib/format";
 import { getBrand, getDaily, getFlags, getMeta, getWeeks } from "@/lib/data";
 import {
   blendedCpaNewCustomers,
@@ -27,85 +29,100 @@ export default async function AdminBrandPage({ params }: Params) {
   const meta = getMeta();
   const weeks = getWeeks(slug);
   const ordered = chronological(weeks);
-  const newestFirst = [...weeks].sort((a, b) => b.week - a.week);
+  const newestFirst = [...weeks].sort((a, b) => b.week - a.week).slice(0, 10);
   const daily = getDaily(slug);
-  const flags = getFlags(slug);
+  const flags = [...getFlags(slug)].sort(
+    (a, b) => severityRank(a.severity) - severityRank(b.severity),
+  );
   const latest = latestWeek(weeks);
   const blended = blendedCpaNewCustomers(weeks);
-  const overTarget =
-    blended != null &&
-    brand.targetCpaNewCustomer != null &&
-    blended > brand.targetCpaNewCustomer;
+  const target = brand.targetCpaNewCustomer;
+  const overTarget = blended != null && target != null && blended > target;
+  const wellUnder =
+    blended != null && target != null && blended <= target * 0.9;
+  const negative = (latest?.brandBalance ?? 0) < 0;
+  const profit = totalProfit(weeks);
 
-  const campaigns = [...new Set(daily.map((d) => d.campaign))];
+  let bannerClass = "ok";
+  let bannerText = `${brand.name} is in good shape.`;
+  if (flags.some((f) => f.severity === "high") || negative) {
+    bannerClass = "danger";
+    bannerText = "Needs action today — see flags below.";
+  } else if (flags.some((f) => f.severity === "medium") || overTarget) {
+    bannerClass = "warn";
+    bannerText = "Worth a check soon — CPA or tracking needs eyes.";
+  } else if (wellUnder) {
+    bannerClass = "info";
+    bannerText = "Efficiency is strong — candidate to scale.";
+  }
 
   return (
     <main className="shell">
       <AppHeader
         title={brand.name}
-        subtitle={`Internal · ${brand.vertical} · AM ${brand.accountManager} · fee ${pct(brand.managementFeeRate)}`}
+        subtitle={`${brand.vertical} · ${brand.accountManager} · fee ${pct(brand.managementFeeRate)}`}
         backHref="/admin"
-        backLabel="← Portfolio"
+        backLabel="← All brands"
       />
+
+      <div className={`status-banner ${bannerClass}`}>{bannerText}</div>
 
       <section className="hero-strip card">
         <div className="grid grid-3">
-          <div className="stat-block">
+          <div className={`metric-chip ${negative ? "danger" : "ok"}`}>
             <span className="label">Brand balance</span>
-            <div
-              className={`value ${(latest?.brandBalance ?? 0) < 0 ? "value-danger" : ""}`}
-            >
+            <div className={`value ${negative ? "value-danger" : "value-ok"}`}>
               {moneyExact(latest?.brandBalance)}
             </div>
-            <div className="muted" style={{ fontSize: "0.82rem" }}>
-              Latest W{latest?.week}
-              {latest &&
-              isPartialWeek(latest.startDate, latest.endDate, meta.dataThrough)
-                ? " · partial week"
-                : ""}
-            </div>
+            <div className="hint">Week {latest?.week}</div>
           </div>
-          <div className="stat-block">
-            <span className="label">Blended CPA (new)</span>
-            <div className={`value ${overTarget ? "value-danger" : "value-ok"}`}>
+          <div
+            className={`metric-chip ${
+              overTarget ? "danger" : wellUnder ? "info" : "ok"
+            }`}
+          >
+            <span className="label">CPA / new customer</span>
+            <div
+              className={`value ${
+                overTarget
+                  ? "value-danger"
+                  : wellUnder
+                    ? "value-info"
+                    : "value-ok"
+              }`}
+            >
               {moneyExact(blended)}
             </div>
-            <div className="muted" style={{ fontSize: "0.82rem" }}>
-              Target {money(brand.targetCpaNewCustomer)} · excludes tracking-break weeks
-            </div>
+            <div className="hint">Target {money(target)}</div>
           </div>
-          <div className="stat-block">
-            <span className="label">Agency P&amp;L</span>
-            <div
-              className={`value ${totalProfit(weeks) < 0 ? "value-danger" : "value-ok"}`}
-            >
-              {moneyExact(totalProfit(weeks))}
+          <div className={`metric-chip ${profit < 0 ? "danger" : "ok"}`}>
+            <span className="label">Your profit</span>
+            <div className={`value ${profit < 0 ? "value-danger" : "value-ok"}`}>
+              {moneyExact(profit)}
             </div>
-            <div className="muted" style={{ fontSize: "0.82rem" }}>
-              Fees {moneyExact(totalFee(weeks))} on {money(totalSpend(weeks))} spend
+            <div className="hint">
+              Fees {moneyExact(totalFee(weeks))} · spend {money(totalSpend(weeks))}
             </div>
           </div>
         </div>
 
         <div
           className="stat-row"
-          style={{ marginTop: "1.1rem", paddingTop: "1rem", borderTop: "1px solid var(--line)" }}
+          style={{
+            marginTop: "1rem",
+            paddingTop: "0.9rem",
+            borderTop: "1px solid var(--line)",
+          }}
         >
-          <div>
-            <div className="muted" style={{ fontSize: "0.78rem" }}>
-              CPA by week
-            </div>
-            <Sparkline
-              values={ordered.map((w) => w.cpaNewCustomers ?? 0)}
-              width={180}
-              height={42}
-              stroke={overTarget ? "var(--danger)" : "var(--accent)"}
-              fill={overTarget ? "var(--danger-soft)" : "var(--accent-soft)"}
-            />
-          </div>
-          <div className="muted" style={{ fontSize: "0.85rem", textAlign: "right" }}>
-            <div>{number(totalNewCustomers(weeks))} new customers (usable weeks)</div>
-            <div>{flags.length} open flags · {brand.hasDaily ? "daily available" : "no daily tab"}</div>
+          <Sparkline
+            values={ordered.map((w) => w.cpaNewCustomers ?? 0)}
+            width={180}
+            height={42}
+            stroke={overTarget ? "var(--danger)" : "var(--accent)"}
+            fill={overTarget ? "var(--danger-soft)" : "var(--accent-soft)"}
+          />
+          <div className="muted" style={{ fontSize: "0.88rem", textAlign: "right" }}>
+            {number(totalNewCustomers(weeks))} new customers
           </div>
         </div>
       </section>
@@ -113,7 +130,7 @@ export default async function AdminBrandPage({ params }: Params) {
       <div className="stack-gap">
         {brand.internalNotes ? (
           <section className="card note-banner">
-            <strong>Internal notes</strong>
+            <strong>Internal note</strong>
             <p className="muted" style={{ margin: "0.35rem 0 0" }}>
               {brand.internalNotes}
             </p>
@@ -122,16 +139,17 @@ export default async function AdminBrandPage({ params }: Params) {
 
         {flags.length ? (
           <section className="card">
-            <h2 className="section-title">Flags for this brand</h2>
+            <h2 className="section-title">Flags</h2>
             <div className="attention-list">
               {flags.map((flag) => (
-                <div key={flag.id} className="attention-item">
-                  <StatusPill tone={flag.severity === "high" ? "danger" : "warn"}>
-                    {flag.severity}
-                  </StatusPill>
+                <div key={flag.id} className={`attention-item ${flag.severity}`}>
                   <div>
-                    <strong>{flagTypeLabel(flag.type)}</strong>
-                    {flag.week != null ? ` · W${flag.week}` : ""}
+                    <div className="title">
+                      <StatusPill tone={severityTone(flag.severity)}>
+                        {flag.severity}
+                      </StatusPill>{" "}
+                      {flagHeadline(flag)}
+                    </div>
                     <div className="meta">{flag.message}</div>
                   </div>
                 </div>
@@ -142,23 +160,21 @@ export default async function AdminBrandPage({ params }: Params) {
 
         <section className="card">
           <div className="panel-head">
-            <h2 className="section-title">Weekly ledger</h2>
-            <span className="muted">Spend, fee, balance, agency margin</span>
+            <div>
+              <h2 className="section-title">Weekly snapshot</h2>
+              <p className="section-kicker">Last 10 weeks · key numbers only</p>
+            </div>
           </div>
           <div className="table-wrap">
             <table className="data">
               <thead>
                 <tr>
                   <th>Week</th>
-                  <th>Top-up</th>
                   <th>Spend</th>
-                  <th>Fee</th>
                   <th>Balance</th>
                   <th>New</th>
-                  <th>CPA new</th>
-                  <th>Costs</th>
+                  <th>CPA</th>
                   <th>Profit</th>
-                  <th>Note</th>
                 </tr>
               </thead>
               <tbody>
@@ -168,6 +184,11 @@ export default async function AdminBrandPage({ params }: Params) {
                     w.endDate,
                     meta.dataThrough,
                   );
+                  const weekOver =
+                    !w.excludeFromCpa &&
+                    w.cpaNewCustomers != null &&
+                    target != null &&
+                    w.cpaNewCustomers > target;
                   return (
                     <tr key={w.week}>
                       <td>
@@ -184,38 +205,29 @@ export default async function AdminBrandPage({ params }: Params) {
                             <StatusPill tone="warn">tracking</StatusPill>
                           </>
                         ) : null}
-                        <div className="muted" style={{ fontSize: "0.75rem" }}>
-                          {w.startDate} → {w.endDate}
-                        </div>
-                      </td>
-                      <td>
-                        {w.topUpReceived ? moneyExact(w.topUpReceived) : "—"}
                       </td>
                       <td>{moneyExact(w.spend)}</td>
-                      <td>{moneyExact(w.managementFee)}</td>
                       <td
                         className={
-                          (w.brandBalance ?? 0) < 0 ? "value-danger" : undefined
+                          (w.brandBalance ?? 0) < 0
+                            ? "value-danger"
+                            : "value-ok"
                         }
                       >
                         {moneyExact(w.brandBalance)}
                       </td>
                       <td>{number(w.newCustomers)}</td>
-                      <td>
-                        {w.excludeFromCpa ? "—" : moneyExact(w.cpaNewCustomers)}
+                      <td className={weekOver ? "value-danger" : "value-ok"}>
+                        {w.excludeFromCpa
+                          ? "—"
+                          : moneyExact(w.cpaNewCustomers)}
                       </td>
-                      <td>{moneyExact(w.ourCosts)}</td>
                       <td
                         className={
                           (w.ourProfit ?? 0) < 0 ? "value-danger" : "value-ok"
                         }
                       >
                         {moneyExact(w.ourProfit)}
-                      </td>
-                      <td style={{ whiteSpace: "normal", maxWidth: 180 }}>
-                        <span className="muted" style={{ fontSize: "0.8rem" }}>
-                          {w.internalComment || "—"}
-                        </span>
                       </td>
                     </tr>
                   );
@@ -229,12 +241,9 @@ export default async function AdminBrandPage({ params }: Params) {
           <section className="card">
             <div className="panel-head">
               <div>
-                <h2 className="section-title">Daily by campaign</h2>
-                <p className="muted" style={{ margin: 0 }}>
-                  {campaigns.join(" · ")}
-                </p>
+                <h2 className="section-title">Recent daily</h2>
+                <p className="section-kicker">Latest campaign days</p>
               </div>
-              <span className="muted">{daily.length} rows</span>
             </div>
             <div className="table-wrap">
               <table className="data">
@@ -243,8 +252,6 @@ export default async function AdminBrandPage({ params }: Params) {
                     <th>Date</th>
                     <th>Campaign</th>
                     <th>Spend</th>
-                    <th>Purchases</th>
-                    <th>Orders</th>
                     <th>New</th>
                     <th>Revenue</th>
                   </tr>
@@ -252,36 +259,32 @@ export default async function AdminBrandPage({ params }: Params) {
                 <tbody>
                   {[...daily]
                     .sort((a, b) => b.date.localeCompare(a.date))
-                    .slice(0, 21)
+                    .slice(0, 12)
                     .map((d) => (
                       <tr key={`${d.date}-${d.campaign}`}>
                         <td>{d.date}</td>
                         <td>{d.campaign}</td>
                         <td>{moneyExact(d.spend)}</td>
-                        <td>{number(d.metaPurchases)}</td>
-                        <td>{number(d.orders)}</td>
                         <td>{number(d.newCustomers)}</td>
-                        <td>{moneyExact(d.revenue)}</td>
+                        <td className="value-ok">{moneyExact(d.revenue)}</td>
                       </tr>
                     ))}
                 </tbody>
               </table>
             </div>
-            {daily.length > 21 ? (
-              <p className="muted" style={{ marginBottom: 0 }}>
-                Showing latest 21 of {daily.length}.{" "}
-                <Link href={`/api/admin/brands/${slug}`}>Full JSON via API</Link>
-              </p>
-            ) : null}
           </section>
         ) : (
           <section className="card">
-            <h2 className="section-title">Daily</h2>
             <p className="muted" style={{ margin: 0 }}>
-              No daily campaign export for this brand — weekly only.
+              No daily campaign export for this brand.
             </p>
           </section>
         )}
+
+        <p className="muted" style={{ margin: 0, fontSize: "0.85rem" }}>
+          Need the full ledger?{" "}
+          <Link href={`/api/admin/brands/${slug}`}>Open JSON API</Link>
+        </p>
       </div>
     </main>
   );

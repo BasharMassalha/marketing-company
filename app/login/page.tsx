@@ -4,6 +4,13 @@ import { FormEvent, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 
+const DEMO_USERS = [
+  { label: "Sign in as Admin", username: "admin", password: "admin123" },
+  { label: "Sign in as Nordwell", username: "nordwell", password: "nordwell123" },
+  { label: "Sign in as Lumera", username: "lumera", password: "lumera123" },
+  { label: "Sign in as Peak", username: "peak", password: "peak123" },
+] as const;
+
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -12,15 +19,16 @@ function LoginForm() {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
-  async function onSubmit(event: FormEvent) {
-    event.preventDefault();
+  async function signIn(user: string, pass: string) {
     setPending(true);
     setError(null);
+    setUsername(user);
+    setPassword(pass);
     try {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password }),
+        body: JSON.stringify({ username: user, password: pass }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -41,6 +49,11 @@ function LoginForm() {
     }
   }
 
+  async function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    await signIn(username, password);
+  }
+
   return (
     <div className="login-page">
       <div className="card login-card">
@@ -49,8 +62,27 @@ function LoginForm() {
         </p>
         <h1>Sign in</h1>
         <p className="muted">
-          Agency team uses admin. Brands use their account login.
+          Demo app — pick a role below, or use the form.
         </p>
+
+        <div className="demo-login-grid">
+          {DEMO_USERS.map((demo) => (
+            <button
+              key={demo.username}
+              type="button"
+              className="btn btn-ghost demo-login-btn"
+              disabled={pending}
+              onClick={() => signIn(demo.username, demo.password)}
+            >
+              {pending ? "Signing in…" : demo.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="login-divider">
+          <span>or</span>
+        </div>
+
         <form onSubmit={onSubmit}>
           <div className="field">
             <label htmlFor="username">Username</label>
@@ -78,11 +110,6 @@ function LoginForm() {
             {pending ? "Signing in…" : "Sign in"}
           </button>
         </form>
-        <div className="hint">
-          Demo: <code>admin / admin123</code>,{" "}
-          <code>nordwell / nordwell123</code>,{" "}
-          <code>lumera / lumera123</code>, <code>peak / peak123</code>
-        </div>
       </div>
     </div>
   );
