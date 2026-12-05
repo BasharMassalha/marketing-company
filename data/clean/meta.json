@@ -1,0 +1,72 @@
+{
+  "sourceFile": "weekly-and-daily-reports.xlsx",
+  "asOf": "2026-12-03",
+  "dataThrough": "2026-12-02",
+  "generatedAt": "2026-12-05T12:57:06.294Z",
+  "feeModel": "management fee = rate × ad spend; both draw down prepaid balance",
+  "fixesApplied": [
+    {
+      "issue": 1,
+      "brand": "nordwell",
+      "week": 44,
+      "action": "Removed 1 duplicate Week 44 row(s); kept daily-matched conversions"
+    },
+    {
+      "issue": 2,
+      "brand": "nordwell",
+      "week": 47,
+      "action": "Restored full-week metrics from daily (spend 5195.32 → 6117.14); balance unchanged at 32746.03"
+    },
+    {
+      "issue": 5,
+      "brand": "nordwell",
+      "week": null,
+      "action": "Parsed dates as DMY; output ISO YYYY-MM-DD"
+    },
+    {
+      "issue": 4,
+      "brand": "lumera",
+      "week": 39,
+      "action": "Filled CPM/CPA from spend and volume (cpm=32.46, cpaAll=37.95, cpaNew=50.19)"
+    },
+    {
+      "issue": 4,
+      "brand": "lumera",
+      "week": 41,
+      "action": "Filled CPM/CPA from spend and volume (cpm=32.86, cpaAll=39.04, cpaNew=52.36)"
+    },
+    {
+      "issue": 3,
+      "brand": "lumera",
+      "week": null,
+      "action": "Dropped spreadsheet TOTAL row; consumers sum week rows instead"
+    },
+    {
+      "issue": 5,
+      "brand": "lumera",
+      "week": null,
+      "action": "Parsed dates as DMY; output ISO YYYY-MM-DD"
+    },
+    {
+      "issue": 5,
+      "brand": "peak",
+      "week": null,
+      "action": "Parsed dates as MDY; output ISO YYYY-MM-DD"
+    },
+    {
+      "issue": 8,
+      "brand": "lumera",
+      "week": 45,
+      "action": "Tagged dataQuality=tracking_break, excludeFromCpa=true for CPA rollups"
+    }
+  ],
+  "balanceValidation": {
+    "nordwell": [],
+    "lumera": [],
+    "peak": []
+  },
+  "brandCount": 3,
+  "weekRowCount": 39,
+  "dailyRowCount": 190,
+  "flagCount": 21
+}
